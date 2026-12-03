@@ -2,6 +2,8 @@
 
 *A structural, acoustic, and semiotic analysis of **Sun: 72 Poems for 72 Solar Eclipses** (2026) and **Solen stod** (2024).*
 
+> Primary documentation & source repository: [github.com/bergholt/triptych/blob/main/README.md](https://github.com/bergholt/triptych/blob/main/README.md)
+
 ---
 
 ## Contents
