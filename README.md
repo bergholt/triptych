@@ -1,6 +1,7 @@
 # Sun: 72 Poems for 72 Solar Eclipses
 
 [Danish](README.da.md)
+
 [Two Suns - Axes & Dichotomies](two-suns.md)
 
 <img width="1800" height="1162" alt="Black-and-white photograph of a stack of five library books: four Prolog programming textbooks and a volume on Derrida and Joyce." src="https://github.com/user-attachments/assets/78d74140-ea2d-4759-8004-1ac03f17293e" />
