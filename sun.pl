@@ -590,3 +590,88 @@ self_check :-
 main :- self_check, print_saros_edition.
 
 :- initialization(main).
+
+/*
+========================================================================
+STATIC ANALYSIS OF sun.pl
+Generated: December 7, 2026
+Target: https://bergholt.net/sun
+========================================================================
+
+# Static Analysis: `sun.pl`
+
+A static analysis of `sun.pl` reveals an unusually disciplined, self-verifying Prolog architecture in which the domain model (Hjelmslev's glossematics + Saros 126) is tightly coupled to the language's relational core. At the same time, a closer inspection uncovers specific weaknesses in **mode determinism**, **asymptotic recomputation**, **ISO portability**, and **blind spots in `self_check/0`**.
+
+---
+
+## 1. Mode, Determinism, and Choice-Point Analysis
+
+| Predicate | Primary Mode | Expected Det. | Actual Det. (1st-arg index) | Cause / Observation |
+| :--- | :--- | :--- | :--- | :--- |
+| `selection/5` | `(+,-,-,-,-)` | `semidet` | **`nondet`** | `invariant(order, OI, Order)` indexes only on the 1st argument (`order`) in Edinburgh/GNU Prolog, leaving open choice points when `OI = 0`. |
+| `selection/5` | `(-,?,?,?,?)` | `nondet` | `nondet` | Correct; enumerates all 72 combinations in ascending ordinal order. |
+| `bodily_break/1` | `(?N)` | `nondet` | `nondet` (unique) | **Strength:** Using `(V == thicken -> true ; A == now)` prevents the 6 duplicates from `germanic_alignment/1` (yielding 36 unique solutions instead of 42). |
+| `take_run/5` | `(+,+,+,-,-)` | `det` | `det` | Cut (`!`) after `P =:= Q` ensures determinism and tail-call optimization (LCO). |
+| `min_of/2` | `(+,-)` | `semidet` | `semidet` | Tail-recursive via `min_loop/3`; fails silently on an empty list `[]`. |
+| `atom_join/2` | `(+,-)` | `det` | `det` | Not tail-recursive (`atom_concat/3` follows the recursive call). Harmless here (max 5 elements), but unsuitable for large lists. |
+
+**Steadfastness and Non-Logical Guards (`selection/5`):**
+`selection/5` uses an explicit type guard: `( integer(Ordinal) -> ... ; var(Ordinal), ... )`. This makes the predicate **safe against non-integers** (e.g., `poem(1.5, _)` and `poem(x, _)` fail cleanly rather than throwing a `type_error`). The trade-off is that the predicate is not purely logical (it breaks declarative monotonicity outside the integer domain), though this is a deliberate and well-contained design choice.
+
+---
+
+## 2. Complexity and Redundant Recomputation
+
+The most notable performance weakness is the lack of memoization or materialization for the derived constants in `stride/2` and `system_cardinality/1`:
+
+* **10x `findall` + `keysort` per call:** Every invocation of `selection/5` in the `integer(Ordinal)` branch triggers:
+  * `stride(order, OS)` -> 3 calls to `cardinality/2`
+  * `stride(noun, NS)` -> 2 calls to `cardinality/2`
+  * `stride(verb, VS)` -> 1 call to `cardinality/2`
+  * `system_cardinality(Count)` -> 4 calls to `cardinality/2`
+* Each call to `cardinality/2` runs `collect/2`, which executes `findall/3`, `keysort/2`, `pair_values/2`, and `length/2`.
+* **Consequence:** In `commutation/5` (two `selection/5` calls) and `self_check/0`, hundreds of identical allocations and sorts are performed on static facts. At N = 72, this is negligible in wall-clock time (milliseconds), but architecturally it inflates lookup complexity from O(1) to O(K log K).
+* **Linear scan on reverse text lookup:** `poem(N, 'now, apertures emerge')` traverses up to all 72 combinations in `selection/5` and constructs 72 atoms via `atom_join/2` before unification succeeds.
+
+---
+
+## 3. ISO-Prolog Portability and Dialect Inconsistencies
+
+The header states: "Portable Edinburgh/ISO-style Prolog. No libraries, no dialect builtins". A static audit of the built-in predicates reveals a minor inconsistency:
+
+* **Strict ISO Part 1 (1995):** `findall/3`, `sort/2`, `atom_concat/3`, `atom_length/2`, `atom_chars/2`, `atom_codes/2`, `number_codes/2`, `char_code/2`, `throw/1`, `initialization/1`.
+* **Not ISO Part 1 (used without local definitions):**
+  * `keysort/2` -- added in ISO Corrigendum 2 (2012). Supported in SWI, GNU, and Scryer, but absent in older strict ISO engines.
+  * `length/2` -- not part of ISO Part 1 (though part of the Prolog Prologue and nearly all modern dialects).
+* **Inconsistency:** The author defined `member_of/2` locally (because `member/2` is not ISO), yet assumed `length/2` and `keysort/2` are built-in. For strict ISO Part 1 portability, `list_length/2` should also be defined locally.
+
+---
+
+## 4. Edge Cases and Latent Weaknesses
+
+1. **Silent character dropping in `letter_partial/2`:**
+   `findall(P, (member_of(C, Chars), letter_partial(C, P)), Ps)`
+   `letter_partial/2` only accepts ASCII `a..z` (`97..122`). If the inventory is ever extended with uppercase letters, hyphens, or diacritics, `findall/3` will **silently ignore** them rather than failing, breaking the correspondence between word length and spectrum weight.
+2. **Signed zero in `write_gamma/1`:**
+   `Scaled is round(abs(G)*10000), ..., ( G < 0 -> write('-') ; true )`
+   If a gamma value ever falls in the interval (-0.00005, 0), `Scaled` rounds to `0` while `G < 0` remains true, printing `-0.0000`. (In the current 72 Saros entries, the smallest absolute value is `0.0006`, so this is not triggered in practice.)
+3. **Partial domain coverage in `term_to_atom_clean/2`:**
+   Handles only `atom/1` and `number/1`. Calling `pad_left/2` or `pad_right/2` with a variable or compound term causes silent failure.
+
+---
+
+## 5. Formal Verification: What `self_check/0` Proves -- and What It Misses
+
+`self_check/0` serves as an effective startup invariant suite (`main :- self_check, ...`). It verifies the bijection between `1..72` and the poems (`unique_poems`, `selection_valid`), the cardinalities of the marked cells (`marked_counts`), and the acoustic equivalence between Germanic cells and fundamental-free words (`sounding_valid`).
+
+**Verification blind spots:**
+* **No content validation of `saros/6`:** `eclipse_coverage` only checks that indices `1..72` exist. It does not verify that years are strictly increasing, that `M` is in `1..12` and `D` is in `1..31`, that `Type` belongs to `{partial, annular, hybrid, total}`, or that `Gamma` is numeric.
+* **No character-integrity check in `sounding_valid`:** There is no invariant asserting that the sum of weights in `spectrum(Word, S)` equals `atom_length(Word, L)`. Adding this would close the silent-drop gap in `letter_partial/2`.
+* **Bijection proof structure in `selection_valid`:** The check `\+ ( selection(N, ...), \+ ( integer(N), selection(N, ...) ) )` proves that every generated combination decodes back to itself (left-inverse). Combined with `unique_poems` (72 unique texts) and `eclipse_coverage`, the bijection is nonetheless fully established.
+
+---
+
+## 6. Overall Architectural Assessment
+
+The code quality is **very high**. Using `keysort/2` on `X-X` pairs to implement a duplicate-preserving `stable_sort/2`, expressing Hjelmslev's commutation test directly through shared-variable unification across two `selection/5` calls, and having `self_check/0` *derive* and verify the artwork's mathematical claims on every run places this file in the upper tier of declarative programming. The identified weaknesses are primarily micro-architectural (redundant recomputation and 1st-argument choice points) and defensive edge cases relevant only to future modifications of the underlying data.
+*/
