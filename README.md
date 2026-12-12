@@ -1,6 +1,6 @@
 # Sun: 72 Poems for 72 Solar Eclipses
 
-[Danish](README.da.md)
+[In Danish](README.da.md)
 
 [Two Suns - Axes & Dichotomies](two-suns.md)
 
