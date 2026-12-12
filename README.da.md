@@ -1,6 +1,6 @@
 # Sun: 72 digte til 72 solformørkelser
 
-[in English: Sun: 72 Poems for 72 Solar Eclipses](README.md)
+[In English: Sun: 72 Poems for 72 Solar Eclipses](README.md)
 
 <img width="500" alt="Sun: 72 Poems for 72 Solar Eclipses" src="https://github.com/user-attachments/assets/d5f51300-d8fd-4a69-b945-eee171bda986" />
 
