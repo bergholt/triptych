@@ -71,5 +71,5 @@ Begge bøger indeholder de 72 digte med tilhørende formørkelser og deltoner sa
 | 7. november 2026 | 84 | 12,5 × 19,6 cm | 9788797786772 |
 | 11. november 2026 | 86 | 15,5 × 23,5 cm | 9788740991338 |
 ## Licens og citering
-
-Koden er udgivet under MIT-licensen. Se [CITATION.cff](CITATION.cff) for citeringsoplysninge
+r.
+Koden er udgivet under MIT-licensen. Se [CITATION.cff](CITATION.cff) for citeringsoplysninger.
