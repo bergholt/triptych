@@ -73,7 +73,7 @@ swipl -q -f sun.pl -g "self_check, print_sounding_edition" -t halt
 
 ### Interactive Queries
 
-Load `sun.pl` interactively (`swipl -f sun.pl`) or in [SWISH](https://swish.swi-prolog.org/) (removing the final `:- initialization(main).` line):
+Load `sun.pl` interactively (`swipl -f sun.pl`) or in SWISH (removing the final `:- initialization(main).` line):
 
 ```prolog
 ?- poem(48, Text).
